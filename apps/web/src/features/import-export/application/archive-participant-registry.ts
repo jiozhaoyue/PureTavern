@@ -200,12 +200,14 @@ export class ScopedArchiveParticipant {
     selected: boolean,
   ): Promise<ArchiveModulePreview> {
     let conflicts = 0;
-    for (const entry of entries) {
-      const existing =
-        entry.descriptor.kind === 'record'
-          ? await this.#registration.records.get(entry.descriptor.collection, entry.descriptor.id)
-          : await this.#registration.blobs.get(entry.descriptor.collection, entry.descriptor.id);
-      if (existing) conflicts += 1;
+    if (selected) {
+      for (const entry of entries) {
+        const existing =
+          entry.descriptor.kind === 'record'
+            ? await this.#registration.records.get(entry.descriptor.collection, entry.descriptor.id)
+            : await this.#registration.blobs.get(entry.descriptor.collection, entry.descriptor.id);
+        if (existing) conflicts += 1;
+      }
     }
     return {
       moduleId: this.moduleId,

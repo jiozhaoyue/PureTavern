@@ -6,6 +6,7 @@ import {
   type PureTavernArchiveModule,
 } from '@pure-tavern/contracts';
 import { unzipSync, zipSync } from 'fflate';
+import { sha256 } from 'js-sha256';
 
 import { ARCHIVE_MANIFEST_PATH, assertArchivePath, fail } from '../domain/archive';
 import type { PortableArchiveEntry } from './archive-participant-registry';
@@ -126,15 +127,13 @@ export async function decodeArchive(archive: Blob): Promise<DecodedArchive> {
       fail('hash-mismatch', `Archive file hash does not match manifest: ${descriptor.path}`);
     }
     totalBytes += data.byteLength;
-    entries.push({ descriptor, data: data.slice() });
+    entries.push({ descriptor, data });
   }
   return { manifest, entries, totalBytes };
 }
 
 export async function sha256Hex(data: Uint8Array): Promise<string> {
-  const copy = data.slice();
-  const digest = await crypto.subtle.digest('SHA-256', copy.buffer);
-  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
+  return sha256(data);
 }
 
 export function validateArchiveManifest(value: unknown): PureTavernArchiveManifest {

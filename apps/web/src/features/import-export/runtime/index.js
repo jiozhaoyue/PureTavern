@@ -642,23 +642,29 @@ async function previewTauriTavernImport(file) {
       : '正在快速读取并预览 TauriTavern 数据包（内存占用较高）…';
 
   let payload;
-  if (inspectionOnly) {
-    payload = await bridge.inspectTauriTavern(file, streamingUiOptions(abort, target, '扫描'));
-  } else if (bridge?.previewTauriTavern) {
-    payload = await bridge.previewTauriTavern(
-      file,
-      { includeSecrets: true, strategy, createRecoveryPoint: false },
-      importExecutionOptions(method, abort, target, '预览'),
-    );
-  } else {
-    const form = new FormData();
-    form.set('file', file);
-    form.set('includeSecrets', 'true');
-    form.set('strategy', strategy);
-    form.set('method', method);
-    const response = await fetch(`${TT_API}/import/preview`, { method: 'POST', body: form });
-    payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || `Preview failed: HTTP ${response.status}`);
+  try {
+    if (inspectionOnly) {
+      payload = await bridge.inspectTauriTavern(file, streamingUiOptions(abort, target, '扫描'));
+    } else if (bridge?.previewTauriTavern) {
+      payload = await bridge.previewTauriTavern(
+        file,
+        { includeSecrets: true, strategy, createRecoveryPoint: false },
+        importExecutionOptions(method, abort, target, '预览'),
+      );
+    } else {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('includeSecrets', 'true');
+      form.set('strategy', strategy);
+      form.set('method', method);
+      const response = await fetch(`${TT_API}/import/preview`, { method: 'POST', body: form });
+      payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `Preview failed: HTTP ${response.status}`);
+    }
+  } catch (error) {
+    if (abort.signal.aborted) return;
+    target.textContent = `读取或预览失败：${error instanceof Error ? error.message : String(error)}`;
+    throw error;
   }
 
   if (abort.signal.aborted) return;
@@ -760,6 +766,9 @@ async function importTauriTavern() {
     showReport(payload);
     notify('success', 'TauriTavern 数据导入完成，页面即将刷新。');
     setTimeout(() => location.reload(), 500);
+  } catch (error) {
+    target.textContent = `导入失败：${error instanceof Error ? error.message : String(error)}`;
+    throw error;
   } finally {
     button.disabled = false;
   }
@@ -846,23 +855,29 @@ async function previewImport(file) {
       : '正在快速读取并预览 PureTavern 数据包（内存占用较高）…';
 
   let payload;
-  if (inspectionOnly) {
-    payload = await bridge.inspectArchive(file, streamingUiOptions(abort, target, '扫描'));
-  } else if (bridge?.previewArchive) {
-    payload = await bridge.previewArchive(
-      file,
-      { includeSecrets: true, strategy, createRecoveryPoint: false },
-      importExecutionOptions(method, abort, target, '预览'),
-    );
-  } else {
-    const form = new FormData();
-    form.set('file', file);
-    form.set('includeSecrets', 'true');
-    form.set('strategy', strategy);
-    form.set('method', method);
-    const response = await fetch(`${API}/import/preview`, { method: 'POST', body: form });
-    payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || `Preview failed: HTTP ${response.status}`);
+  try {
+    if (inspectionOnly) {
+      payload = await bridge.inspectArchive(file, streamingUiOptions(abort, target, '扫描'));
+    } else if (bridge?.previewArchive) {
+      payload = await bridge.previewArchive(
+        file,
+        { includeSecrets: true, strategy, createRecoveryPoint: false },
+        importExecutionOptions(method, abort, target, '预览'),
+      );
+    } else {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('includeSecrets', 'true');
+      form.set('strategy', strategy);
+      form.set('method', method);
+      const response = await fetch(`${API}/import/preview`, { method: 'POST', body: form });
+      payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `Preview failed: HTTP ${response.status}`);
+    }
+  } catch (error) {
+    if (abort.signal.aborted) return;
+    target.textContent = `读取或预览失败：${error instanceof Error ? error.message : String(error)}`;
+    throw error;
   }
   if (abort.signal.aborted) return;
   state.preview = payload;
@@ -959,6 +974,9 @@ async function importArchive() {
     showReport(payload);
     notify('success', '数据导入完成，页面即将刷新。');
     setTimeout(() => location.reload(), 500);
+  } catch (error) {
+    target.textContent = `导入失败：${error instanceof Error ? error.message : String(error)}`;
+    throw error;
   } finally {
     button.disabled = false;
   }

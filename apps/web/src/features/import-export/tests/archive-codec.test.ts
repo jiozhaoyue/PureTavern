@@ -90,4 +90,21 @@ describe('PureTavern archive codec', () => {
       code: 'unsafe-path',
     });
   });
+
+  it('encodes and decodes archives successfully when crypto.subtle is undefined in non-secure context', async () => {
+    const originalSubtle = globalThis.crypto?.subtle;
+    try {
+      Object.defineProperty(globalThis.crypto, 'subtle', { value: undefined, configurable: true });
+      const output = await encoded();
+      const decoded = await decodeArchive(output.blob);
+      expect(decoded.manifest.archiveId).toBe('archive-test');
+      expect(decoded.entries).toHaveLength(1);
+      expect(decoded.entries[0]?.descriptor.sha256).toMatch(/^[a-f0-9]{64}$/u);
+    } finally {
+      Object.defineProperty(globalThis.crypto, 'subtle', {
+        value: originalSubtle,
+        configurable: true,
+      });
+    }
+  });
 });

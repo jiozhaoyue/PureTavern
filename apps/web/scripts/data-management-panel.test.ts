@@ -558,4 +558,30 @@ describe('PureTavern data management panel', () => {
       vi.useRealTimers();
     }
   });
+
+  it('displays an error message in preview when fast preview fails instead of hanging on loading text', async () => {
+    buttonLabelled('打开数据管理').click();
+    await settle();
+    requests.length = 0;
+    const previewArchive = vi.fn(async () => {
+      throw new Error('Archive contains an undeclared file: test.txt');
+    });
+    (globalThis as { __PURE_TAVERN_DATA_STREAMING__?: unknown }).__PURE_TAVERN_DATA_STREAMING__ = {
+      previewArchive,
+    };
+
+    const input = query<HTMLInputElement>('#ptdm-import-file');
+    const file = new File([new Uint8Array([1, 2, 3])], 'corrupt-pure-tavern.zip', {
+      type: 'application/zip',
+    });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(previewArchive).toHaveBeenCalled();
+    expect(query('#ptdm-preview').textContent).toContain(
+      '读取或预览失败：Archive contains an undeclared file: test.txt',
+    );
+    expect(query<HTMLButtonElement>('#ptdm-import-confirm').disabled).toBe(true);
+  });
 });
